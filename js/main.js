@@ -1,0 +1,257 @@
+/* =========================================================
+   Feya Beauty Salon — site settings & interactions
+   ========================================================= */
+
+/* ---------- SETTINGS: edit these ---------- */
+const SETTINGS = {
+  // WhatsApp number in international format: digits only, no "+", no spaces.
+  // Example: +971 50 342 9155 is written as "971503429155".
+  // (Keep this on line 10, the README points here.)
+  whatsappNumber: "971503429155",
+
+  // Days the salon is closed (0 = Sunday, 1 = Monday ... 6 = Saturday). The booking form won't accept these.
+  closedDays: [1],
+
+  // Welcome offer popup
+  offer: {
+    enabled: true,          // set to false to switch the popup off
+    percent: 20,            // discount shown, e.g. 10 or 20
+    code: "FEYA20",         // code customers send you on WhatsApp
+    delaySeconds: 10,       // wait this long before showing the popup
+    hideForDays: 7,         // after closing, don't show again on that device for this many days
+  },
+};
+/* ------------------------------------------ */
+
+document.documentElement.classList.remove("no-js");
+
+function whatsappLink(message) {
+  return "https://wa.me/" + SETTINGS.whatsappNumber + "?text=" + encodeURIComponent(message);
+}
+
+// All WhatsApp buttons
+document.querySelectorAll(".js-whatsapp").forEach((el) => {
+  el.href = whatsappLink(el.dataset.message || "Hello Feya Beauty Salon!");
+  el.target = "_blank";
+  el.rel = "noopener";
+});
+
+// Header background on scroll
+const header = document.querySelector(".site-header");
+const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 20);
+onScroll();
+window.addEventListener("scroll", onScroll, { passive: true });
+
+// Mobile menu
+const toggle = document.querySelector(".nav-toggle");
+const nav = document.getElementById("main-nav");
+function setMenu(open) {
+  nav.classList.toggle("is-open", open);
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  document.body.classList.toggle("menu-open", open);
+}
+toggle.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
+// Scroll reveal animations
+const revealEls = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        io.unobserve(entry.target);
+        // once it has appeared, drop the stagger delay so hover effects respond instantly
+        entry.target.addEventListener("transitionend", () => { entry.target.style.transitionDelay = ""; }, { once: true });
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+  revealEls.forEach((el, i) => {
+    // small stagger for items that sit side by side
+    el.style.transitionDelay = (i % 4) * 70 + "ms";
+    io.observe(el);
+  });
+} else {
+  revealEls.forEach((el) => el.classList.add("is-visible"));
+}
+
+// Service category tabs
+const tabs = document.querySelectorAll(".tab");
+function activateTab(tab) {
+  tabs.forEach((t) => {
+    const active = t === tab;
+    t.classList.toggle("is-active", active);
+    t.setAttribute("aria-selected", String(active));
+    t.tabIndex = active ? 0 : -1;
+    const panel = document.getElementById(t.getAttribute("aria-controls"));
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
+  });
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => activateTab(tab));
+  tab.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    activateTab(next);
+    next.focus();
+  });
+});
+
+// Fill the booking "Service" dropdown from the services list and packages
+const select = document.getElementById("b-service");
+tabs.forEach((tab) => {
+  const group = document.createElement("optgroup");
+  group.label = tab.textContent;
+  document.querySelectorAll("#" + tab.getAttribute("aria-controls") + " .service h3").forEach((h) => {
+    group.appendChild(new Option(h.textContent, h.textContent));
+  });
+  select.appendChild(group);
+});
+const pkgGroup = document.createElement("optgroup");
+pkgGroup.label = "Bridal & Party Packages";
+document.querySelectorAll(".js-package").forEach((btn) => {
+  pkgGroup.appendChild(new Option(btn.dataset.package, btn.dataset.package));
+  // "Enquire" buttons pre-select their package in the form
+  btn.addEventListener("click", () => { select.value = btn.dataset.package; });
+});
+select.appendChild(pkgGroup);
+select.appendChild(new Option("Other / not sure", "Other / not sure"));
+
+// Booking form: no past dates
+const dateInput = document.getElementById("b-date");
+const today = new Date();
+today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+dateInput.min = today.toISOString().split("T")[0];
+dateInput.addEventListener("change", () => {
+  const closed = dateInput.value && SETTINGS.closedDays.includes(new Date(dateInput.value + "T00:00").getDay());
+  dateInput.classList.toggle("is-invalid", !!closed);
+  errorBox.textContent = "Sorry, we're closed on Mondays. Please choose another day (Tuesday – Sunday).";
+  errorBox.hidden = !closed;
+});
+
+// Booking form: send to WhatsApp
+const form = document.getElementById("booking-form");
+const errorBox = document.getElementById("form-error");
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fields = ["b-name", "b-phone", "b-service", "b-date", "b-time"].map((id) => document.getElementById(id));
+  let valid = true;
+  fields.forEach((f) => {
+    const ok = f.value.trim() !== "";
+    f.classList.toggle("is-invalid", !ok);
+    if (!ok) valid = false;
+  });
+  if (!valid) {
+    errorBox.textContent = "Please fill in your name, phone, service, date and time.";
+    errorBox.hidden = false;
+    return;
+  }
+
+  const day = new Date(dateInput.value + "T00:00").getDay();
+  if (SETTINGS.closedDays.includes(day)) {
+    dateInput.classList.add("is-invalid");
+    errorBox.textContent = "Sorry, we're closed on Mondays. Please choose another day (Tuesday – Sunday).";
+    errorBox.hidden = false;
+    return;
+  }
+  errorBox.hidden = true;
+
+  const [name, phone, service, date, time] = fields.map((f) => f.value.trim());
+  const niceDate = new Date(date + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const notes = document.getElementById("b-notes").value.trim();
+
+  const message =
+    "Hello Feya Beauty Salon, I'd like to book an appointment.\n\n" +
+    "Name: " + name + "\n" +
+    "Phone: " + phone + "\n" +
+    "Service: " + service + "\n" +
+    "Date: " + niceDate + "\n" +
+    "Time: " + time +
+    (notes ? "\nNotes: " + notes : "");
+
+  window.open(whatsappLink(message), "_blank", "noopener");
+});
+
+// Welcome offer popup
+(function () {
+  const o = SETTINGS.offer;
+  const popup = document.getElementById("offer");
+  if (!o || !o.enabled || !popup) return;
+
+  const KEY = "feyaOfferClosedAt";
+  const read = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
+  const save = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} };
+
+  popup.querySelectorAll(".js-offer-percent").forEach((el) => (el.textContent = o.percent));
+  popup.querySelectorAll(".js-offer-code").forEach((el) => (el.textContent = o.code));
+
+  const cta = document.getElementById("offer-cta");
+  cta.href = whatsappLink(
+    "Hi Feya Beauty Salon! I'd like to claim my " + o.percent + "% welcome offer (code " + o.code + "). " +
+    "I'm happy to receive offers from you on WhatsApp."
+  );
+  cta.target = "_blank";
+  cta.rel = "noopener";
+
+  let lastFocus = null;
+  function open() {
+    if (nav.classList.contains("is-open")) return; // don't interrupt the mobile menu
+    lastFocus = document.activeElement;
+    popup.hidden = false;
+    document.body.classList.add("offer-open");
+    requestAnimationFrame(() => requestAnimationFrame(() => popup.classList.add("is-open")));
+    popup.querySelector(".offer-close").focus({ preventScroll: true });
+  }
+  function close() {
+    save();
+    popup.classList.remove("is-open");
+    document.body.classList.remove("offer-open");
+    setTimeout(() => { popup.hidden = true; }, 450);
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+  }
+
+  popup.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", close));
+  cta.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !popup.hidden) close(); });
+
+  const recentlyClosed = Date.now() - read() < o.hideForDays * 24 * 60 * 60 * 1000;
+  if (!recentlyClosed) setTimeout(open, o.delaySeconds * 1000);
+
+  window.feyaShowOffer = open; // for testing: run feyaShowOffer() in the browser console
+})();
+
+// Bridal section: hovering (or tabbing to) a card swaps the photo and heading above to match it.
+// Leaving the cards brings back the bridal photo and heading.
+(function () {
+  const packages = document.querySelector(".packages");
+  const items = document.querySelectorAll(".bridal-image img[data-photo], .bridal-copy [data-photo]");
+  if (!packages || !items.length) return;
+
+  const cards = packages.querySelectorAll(".package[data-photo]");
+
+  function showPhoto(name) {
+    items.forEach((el) => {
+      el.classList.toggle("is-shown", el.dataset.photo === name);
+    });
+    // the dark highlight moves to the matching card
+    cards.forEach((card) => {
+      card.classList.toggle("is-active", card.dataset.photo === name);
+    });
+  }
+
+  packages.querySelectorAll(".package[data-photo]").forEach((card) => {
+    const name = card.dataset.photo;
+    card.addEventListener("mouseenter", () => showPhoto(name));
+    card.addEventListener("focusin", () => showPhoto(name));
+  });
+  packages.addEventListener("mouseleave", () => showPhoto("bridal"));
+  packages.addEventListener("focusout", (e) => {
+    if (!packages.contains(e.relatedTarget)) showPhoto("bridal");
+  });
+})();
+
+// Footer year
+document.getElementById("year").textContent = new Date().getFullYear();
