@@ -53,6 +53,7 @@ function setMenu(open) {
 }
 toggle.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
 nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+header.querySelector(".logo").addEventListener("click", () => setMenu(false)); // logo goes back to the top, also from the open menu
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
 
 // Scroll reveal animations
@@ -223,14 +224,16 @@ form.addEventListener("submit", (e) => {
   window.feyaShowOffer = open; // for testing: run feyaShowOffer() in the browser console
 })();
 
-// Bridal section: hovering (or tabbing to) a card swaps the photo and heading above to match it.
-// Leaving the cards brings back the bridal photo and heading.
+// Bridal section: the photo, heading and dark card change together.
+// Computers: pointing at (or tabbing to) a card; leaving the cards brings back the bridal look.
+// Phones and tablets: tapping a card, or the Party / Bridal / Henna buttons above the photo.
 (function () {
   const packages = document.querySelector(".packages");
   const items = document.querySelectorAll(".bridal-image img[data-photo], .bridal-copy [data-photo]");
   if (!packages || !items.length) return;
 
   const cards = packages.querySelectorAll(".package[data-photo]");
+  const lookTabs = document.querySelectorAll(".look-tab");
 
   function showPhoto(name) {
     items.forEach((el) => {
@@ -240,16 +243,41 @@ form.addEventListener("submit", (e) => {
     cards.forEach((card) => {
       card.classList.toggle("is-active", card.dataset.photo === name);
     });
+    lookTabs.forEach((tab) => {
+      tab.classList.toggle("is-active", tab.dataset.look === name);
+      tab.setAttribute("aria-pressed", String(tab.dataset.look === name));
+    });
   }
 
-  packages.querySelectorAll(".package[data-photo]").forEach((card) => {
+  // Same condition as the .look-tabs rule in style.css
+  const tapLayout = window.matchMedia("(hover: none), (max-width: 899px)");
+  let resting = "bridal"; // the look shown when no card is being pointed at
+  function choose(name) {
+    resting = name;
+    showPhoto(name);
+  }
+
+  lookTabs.forEach((tab) => tab.addEventListener("click", () => choose(tab.dataset.look)));
+
+  cards.forEach((card) => {
     const name = card.dataset.photo;
-    card.addEventListener("mouseenter", () => showPhoto(name));
-    card.addEventListener("focusin", () => showPhoto(name));
+    // Mouse only. Reacting to a finger here makes iPhones ignore the first tap on "Enquire".
+    card.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") showPhoto(name); });
+    card.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) showPhoto(name); });
+    card.addEventListener("click", (e) => {
+      if (!tapLayout.matches) return;
+      choose(name);
+      if (e.target.closest("a")) return; // "Enquire" goes to the booking form
+      // the photo is above the cards, so glide up to it if it's out of view
+      const photo = document.querySelector(".bridal-image").getBoundingClientRect();
+      if (photo.top + photo.height / 2 < header.offsetHeight) {
+        document.querySelector(".look-tabs").scrollIntoView({ block: "start" });
+      }
+    });
   });
-  packages.addEventListener("mouseleave", () => showPhoto("bridal"));
+  packages.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") showPhoto(resting); });
   packages.addEventListener("focusout", (e) => {
-    if (!packages.contains(e.relatedTarget)) showPhoto("bridal");
+    if (!packages.contains(e.relatedTarget)) showPhoto(resting);
   });
 })();
 
