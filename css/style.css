@@ -623,6 +623,32 @@ address { font-style: normal; }
 .offer-card h2 { font-size: 1.6rem; margin-bottom: .6rem; }
 .offer-text { color: var(--ink-soft); font-size: .95rem; margin-bottom: 1.4rem; }
 .offer-cta { position: relative; }
+.offer-cta[hidden], .offer-form[hidden] { display: none; }
+.offer-card { max-height: 100%; overflow-y: auto; }
+.offer-form { position: relative; text-align: left; }
+.offer-form > label:first-child { display: block; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; color: var(--ink-soft); }
+.offer-form input[type="tel"] {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  font-family: var(--sans);
+  font-size: 16px; /* 16px stops iPhones zooming in */
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.offer-form input[type="tel"]:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(176, 141, 87, .18); }
+.offer-form input.is-invalid { border-color: #B5483B; }
+.offer-error { color: #B5483B; font-size: .88rem; line-height: 1.5; margin: 8px 0 0; }
+.offer-error a { text-decoration: underline; font-weight: 600; }
+.offer-consent { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 8px 0 12px; font-size: .88rem; line-height: 1.4; color: var(--ink-soft); cursor: pointer; }
+.offer-consent input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--plum); }
+.offer-form .btn:disabled { opacity: .6; cursor: default; transform: none; }
+.offer-privacy { font-size: .74rem; color: var(--ink-soft); text-align: center; margin: .9rem 0 0; }
+.offer-code-big { display: block; margin: .5rem 0; font-family: var(--serif); font-size: 2.2rem; line-height: 1.2; color: var(--ink); letter-spacing: .04em; font-variant-numeric: lining-nums; }
 .offer-terms { font-size: .74rem; color: var(--ink-soft); margin: 1rem 0 0; }
 .offer-terms strong { color: var(--ink); letter-spacing: .08em; }
 body.offer-open { overflow: hidden; }
