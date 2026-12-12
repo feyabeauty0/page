@@ -116,14 +116,22 @@ address { font-style: normal; }
   height: var(--header-h);
   display: flex;
   align-items: center;
-  transition: background .4s var(--ease), box-shadow .4s var(--ease), height .4s var(--ease);
 }
-.site-header.is-scrolled {
+/* The blurred bar sits on ::before, not on the header itself: a blur on the header
+   would trap the full-screen phone menu inside the bar and cut off its links. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: rgba(251, 247, 242, .92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 1px 0 var(--line);
+  opacity: 0;
+  transition: opacity .4s var(--ease);
 }
+.site-header.is-scrolled::before { opacity: 1; }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 
 .logo { display: flex; flex-direction: column; line-height: 1; }
@@ -161,20 +169,24 @@ address { font-style: normal; }
 
 @media (max-width: 960px) {
   .nav-toggle { display: block; z-index: 2; }
+  .site-header .logo { position: relative; z-index: 2; } /* stays tappable above the open menu */
   .main-nav {
     position: fixed;
     inset: 0;
     background: var(--ivory);
     flex-direction: column;
-    justify-content: center;
-    gap: 26px;
+    justify-content: flex-start;
+    gap: clamp(4px, 1.8vh, 22px);
+    padding: calc(var(--header-h) + 4px) 16px 24px;
+    overflow-y: auto; /* scrolls on short screens, e.g. a phone held sideways */
     opacity: 0;
     visibility: hidden;
     transition: opacity .4s var(--ease), visibility .4s;
   }
   .main-nav.is-open { opacity: 1; visibility: visible; }
   .main-nav a:not(.btn) { font-family: var(--serif); font-size: 2rem; text-transform: none; letter-spacing: 0; }
-  .nav-cta { margin-top: 10px; padding: 15px 34px; font-size: .8rem; }
+  .main-nav a:first-child { margin-top: auto; } /* with the line below: centres the links vertically */
+  .main-nav .nav-cta { margin: 10px 0 auto; padding: 15px 34px; font-size: .8rem; }
   body.menu-open { overflow: hidden; }
 }
 
@@ -315,6 +327,31 @@ address { font-style: normal; }
 
 /* ---------- Bridal ---------- */
 .bridal { background: var(--cream); }
+/* tap buttons above the photo, for phones and tablets (no mouse) */
+.look-tabs { display: none; gap: 8px; margin-bottom: 20px; scroll-margin-top: 16px; }
+.look-tab {
+  flex: 1;
+  max-width: 134px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid rgba(51, 38, 42, .25);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: .82rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.look-tab.is-active { background: var(--plum); border-color: var(--plum); color: var(--ivory); }
+@media (hover: none), (max-width: 899px) {
+  .look-tabs { display: flex; }
+  .package { cursor: pointer; }
+}
 .bridal-intro { display: grid; gap: 40px; align-items: center; margin-bottom: 64px; }
 @media (min-width: 900px) { .bridal-intro { grid-template-columns: .8fr 1.2fr; gap: 80px; } }
 .bridal-image { position: relative; border-radius: var(--radius) 160px var(--radius) var(--radius); overflow: hidden; aspect-ratio: 4 / 5; max-width: 420px; }
