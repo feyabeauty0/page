@@ -234,6 +234,18 @@ form.addEventListener("submit", (e) => {
       phone.classList.toggle("is-invalid", !withLink);
     }
 
+    // Lets visitors type a foreign number without the +: 44 7700 900123 becomes +447700900123.
+    // Also drops the extra 0 some people add after the country code, as in +44 (0)7700 900123,
+    // so both ways of writing it count as the same number. UAE numbers are sent as typed.
+    function withCountryCode(typed) {
+      const all = typed.replace(/\D/g, "");
+      const digits = all.replace(/^00/, "");
+      const marked = typed.trim().charAt(0) === "+" || digits !== all;
+      if (digits.startsWith("971")) return typed;
+      if (!marked && (digits.startsWith("0") || digits.length < 11)) return typed;
+      return "+" + digits.replace(/^(20|33|44|49|880|91|92|94|962|966)0/, "$1");
+    }
+
     phone.addEventListener("input", () => { error.hidden = true; phone.classList.remove("is-invalid"); });
 
     form.addEventListener("submit", async (e) => {
@@ -254,7 +266,7 @@ form.addEventListener("submit", (e) => {
         // Sent as plain text on purpose: Google's script addresses don't accept a JSON header
         const response = await fetch(o.sheetUrl, {
           method: "POST",
-          body: JSON.stringify({ phone: phone.value, offers: consent.checked }),
+          body: JSON.stringify({ phone: withCountryCode(phone.value), offers: consent.checked }),
           signal: timer.signal,
         });
         answer = await response.json();
@@ -280,7 +292,7 @@ form.addEventListener("submit", (e) => {
       } else if (answer.status === "used") {
         showError("This number has already claimed the welcome offer. Lost your code?", true);
       } else if (answer.status === "invalid") {
-        showError("That number doesn't look right. For numbers outside the UAE, start with + and the country code.");
+        showError("That number doesn't look right. If it's from outside the UAE, start with the country code, for example +44 7700 900123.");
       } else {
         showError("Sorry, we couldn't check your number just now.", true);
       }
