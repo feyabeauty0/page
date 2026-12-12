@@ -19,6 +19,9 @@ const SETTINGS = {
     code: "FEYA20",         // code customers send you on WhatsApp
     delaySeconds: 10,       // wait this long before showing the popup
     hideForDays: 7,         // after closing, don't show again on that device for this many days
+    // Number check with your Google Sheet (see google-sheet/SETUP.md). Paste the web app address
+    // ending in /exec between the quotes. Empty = no check, the popup goes straight to WhatsApp.
+    sheetUrl: "https://script.google.com/macros/s/AKfycbyCVRa8eG9cci4k0qHZsdcQQg8EOlFjn0-SPE589S5CjsRv7jdNvIysqYsIbDf92LZZiw/exec",
   },
 };
 /* ------------------------------------------ */
@@ -197,6 +200,93 @@ form.addEventListener("submit", (e) => {
   cta.target = "_blank";
   cta.rel = "noopener";
 
+  // Someone who has claimed on this device doesn't see the popup again
+  const CLAIMED_KEY = "feyaOfferClaimed";
+  const hasClaimed = () => { try { return localStorage.getItem(CLAIMED_KEY) === "1"; } catch (e) { return false; } };
+  const setClaimed = () => { try { localStorage.setItem(CLAIMED_KEY, "1"); } catch (e) {} };
+  if (o.sheetUrl) setUpNumberCheck();
+
+  // Asks for the visitor's number and checks it in the Google Sheet before giving a code
+  function setUpNumberCheck() {
+    const form = document.getElementById("offer-form");
+    const phone = document.getElementById("offer-phone");
+    const consent = document.getElementById("offer-consent");
+    const submit = document.getElementById("offer-submit");
+    const error = document.getElementById("offer-error");
+    const text = document.getElementById("offer-text");
+
+    cta.hidden = true;
+    form.hidden = false;
+    document.getElementById("offer-fixed-code").hidden = true;
+    text.textContent = "Enter your WhatsApp number to get your personal discount code.";
+
+    function showError(message, withLink) {
+      error.textContent = message;
+      if (withLink) {
+        const link = document.createElement("a");
+        link.href = whatsappLink("Hello Feya Beauty Salon, I have a question about the welcome offer.");
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "Message us on WhatsApp";
+        error.append(" ", link);
+      }
+      error.hidden = false;
+      phone.classList.toggle("is-invalid", !withLink);
+    }
+
+    phone.addEventListener("input", () => { error.hidden = true; phone.classList.remove("is-invalid"); });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (submit.disabled) return;
+      error.hidden = true;
+      if (phone.value.replace(/\D/g, "").length < 8) {
+        showError("Please enter your full WhatsApp number, for example 050 123 4567.");
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = "Checking…";
+      let answer = { status: "error" };
+      const timer = new AbortController();
+      const timeout = setTimeout(() => timer.abort(), 20000);
+      try {
+        // Sent as plain text on purpose: Google's script addresses don't accept a JSON header
+        const response = await fetch(o.sheetUrl, {
+          method: "POST",
+          body: JSON.stringify({ phone: phone.value, offers: consent.checked }),
+          signal: timer.signal,
+        });
+        answer = await response.json();
+      } catch (err) { /* stays "error" */ }
+      clearTimeout(timeout);
+      submit.disabled = false;
+      submit.textContent = "Get my code";
+
+      if (answer.status === "new") {
+        setClaimed();
+        form.hidden = true;
+        const code = document.createElement("strong");
+        code.className = "offer-code-big";
+        code.textContent = answer.code;
+        text.replaceChildren("Your personal code is", code, "Send it to us on WhatsApp from the same number to book your visit.");
+        cta.href = whatsappLink(
+          "Hi Feya Beauty Salon! I'd like to claim my " + o.percent + "% welcome offer.\n" +
+          "My code: " + answer.code +
+          (consent.checked ? "\nI'm happy to receive offers from you on WhatsApp." : "")
+        );
+        cta.hidden = false;
+        cta.focus({ preventScroll: true });
+      } else if (answer.status === "used") {
+        showError("This number has already claimed the welcome offer. Lost your code?", true);
+      } else if (answer.status === "invalid") {
+        showError("That number doesn't look right. For numbers outside the UAE, start with + and the country code.");
+      } else {
+        showError("Sorry, we couldn't check your number just now.", true);
+      }
+    });
+  }
+
   let lastFocus = null;
   function open() {
     if (nav.classList.contains("is-open")) return; // don't interrupt the mobile menu
@@ -215,11 +305,11 @@ form.addEventListener("submit", (e) => {
   }
 
   popup.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", close));
-  cta.addEventListener("click", close);
+  cta.addEventListener("click", () => { setClaimed(); close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !popup.hidden) close(); });
 
   const recentlyClosed = Date.now() - read() < o.hideForDays * 24 * 60 * 60 * 1000;
-  if (!recentlyClosed) setTimeout(open, o.delaySeconds * 1000);
+  if (!recentlyClosed && !hasClaimed()) setTimeout(open, o.delaySeconds * 1000);
 
   window.feyaShowOffer = open; // for testing: run feyaShowOffer() in the browser console
 })();
