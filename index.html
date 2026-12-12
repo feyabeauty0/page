@@ -27,7 +27,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
 
   <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- When you change style.css or main.js, raise the ?v= number so phones load the new version -->
+  <link rel="stylesheet" href="css/style.css?v=2">
 
   <!-- ===== Local SEO: business details for Google (LocalBusiness schema) ===== -->
   <script type="application/ld+json">
@@ -66,7 +67,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
 <!-- ================= HEADER ================= -->
-<header class="site-header" id="top">
+<header class="site-header">
   <div class="container header-inner">
     <a href="#top" class="logo" aria-label="Feya Beauty Salon home">
       <!-- To use your own logo: replace this text with <img src="images/logo.png" alt="Feya Beauty Salon"> -->
@@ -93,7 +94,7 @@
 <main id="main">
 
 <!-- ================= 1. HERO ================= -->
-<section class="hero">
+<section class="hero" id="top">
   <div class="container hero-inner">
     <div class="hero-text">
       <p class="eyebrow reveal">Ladies Beauty Salon · International City, Dubai</p>
@@ -223,8 +224,15 @@
 <!-- If you create fixed packages later, change the card titles and lists below. -->
 <section class="section bridal" id="bridal">
   <div class="container">
+    <!-- Phones and tablets only: tap to change the photo and text (computers use the mouse on the cards) -->
+    <div class="look-tabs" role="group" aria-label="Choose a look">
+      <button type="button" class="look-tab" data-look="party" aria-pressed="false">Party</button>
+      <button type="button" class="look-tab is-active" data-look="bridal" aria-pressed="true">Bridal</button>
+      <button type="button" class="look-tab" data-look="henna" aria-pressed="false">Henna</button>
+    </div>
+
     <div class="bridal-intro">
-      <!-- The photo changes when a visitor hovers over a card below: data-photo on each card matches data-photo here. -->
+      <!-- The photo changes when a visitor points at or taps a card below: data-photo on each card matches data-photo here. -->
       <div class="bridal-image reveal">
         <img data-photo="bridal" class="is-shown" src="images/bridal.jpg" alt="Bride in a red and gold bridal lehenga with a soft pink dupatta and gold jewellery" width="900" height="1125" loading="lazy">
         <img data-photo="party" src="images/party.jpg" alt="Glam party makeup with warm rose eyeshadow, winged liner and glossy nude lips" width="900" height="1125" loading="lazy">
@@ -563,6 +571,6 @@
   <symbol id="i-tiktok" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 0 1-2.6 2.5 2.6 2.6 0 0 1-2.6-2.6 2.6 2.6 0 0 1 3.4-2.5V9.6a5.7 5.7 0 0 0-6.5 5.7A5.7 5.7 0 0 0 9.8 21a5.7 5.7 0 0 0 5.7-5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3s-1.9.1-3.2-1.5z"/></symbol>
 </svg>
 
-<script src="js/main.js" defer></script>
+<script src="js/main.js?v=2" defer></script>
 </body>
 </html>
